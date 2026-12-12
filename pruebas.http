@@ -1,0 +1,56 @@
+### Archivo de pruebas para el cliente HTTP de IntelliJ (botón ▶ junto a cada petición)
+### Todas pasan por el API Gateway (puerto 8080)
+
+### ---------- svc-catalogo ----------
+GET http://localhost:8080/api/catalogo/health
+
+###
+GET http://localhost:8080/api/libros/978-3-16-148410-0
+
+###
+POST http://localhost:8080/api/libros
+Content-Type: application/json
+
+{
+  "isbn": "978-0-14-303943-3",
+  "titulo": "El Principito",
+  "autor": "Antoine de Saint-Exupéry",
+  "genero": "Fábula",
+  "anioPublicacion": 1943,
+  "copiasTotales": 4,
+  "copiasDisponibles": 4
+}
+
+### ---------- svc-prestamos ----------
+GET http://localhost:8080/api/prestamos/health
+
+###
+GET http://localhost:8080/api/prestamos/PRE-1001
+
+###
+POST http://localhost:8080/api/prestamos
+Content-Type: application/json
+
+{
+  "isbn": "978-3-16-148410-0",
+  "miembroId": "M001"
+}
+
+###
+PUT http://localhost:8080/api/prestamos/PRE-1001/devolver
+
+### ---------- svc-miembros ----------
+GET http://localhost:8080/api/miembros/health
+
+###
+GET http://localhost:8080/api/miembros/M001
+
+###
+POST http://localhost:8080/api/miembros
+Content-Type: application/json
+
+{
+  "nombre": "Pedro Salazar",
+  "email": "pedro.salazar@uisrael.edu.ec",
+  "tipoMiembro": "DOCENTE"
+}
