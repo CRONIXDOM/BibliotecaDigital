@@ -110,3 +110,5 @@ Para empezar de cero: `docker compose down -v`.
 Tiempos medidos: catálogo 161 ms → 6 ms · préstamos 104 ms → 4 ms · miembros 113 ms → 2 ms.
 
 El documento de la actividad resuelta está en [docs/](docs/Actividad_Biblioteca_Microservicios_Resuelta.pdf).
+
+Repositorio: https://github.com/CRONIXDOM/BibliotecaDigital
