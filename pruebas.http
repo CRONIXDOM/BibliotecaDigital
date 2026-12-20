@@ -5,10 +5,10 @@
 GET http://localhost:8080/api/catalogo/health
 
 ###
-GET http://localhost:8080/api/libros/978-3-16-148410-0
+GET http://localhost:8080/api/catalogo/libros/978-3-16-148410-0
 
 ###
-POST http://localhost:8080/api/libros
+POST http://localhost:8080/api/catalogo/libros
 Content-Type: application/json
 
 {

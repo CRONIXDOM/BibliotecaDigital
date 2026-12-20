@@ -29,7 +29,8 @@ BibliotecaDigital/
 └── svc-miembros/    (Dockerfile, mvnw, pom.xml, src/main/java/com/practica/svc_miembros)
 ```
 
-Rutas del Gateway: `/api/libros/...`, `/api/catalogo/health`, `/api/prestamos/...`, `/api/miembros/...`.
+Rutas del Gateway: `/api/catalogo/` (svc-catalogo), `/api/prestamos/` (svc-prestamos) y `/api/miembros/` (svc-miembros).
+Ejemplos: `/api/catalogo/libros/{isbn}`, `/api/catalogo/health`, `/api/prestamos/{id}`, `/api/miembros/{id}`.
 
 ## Levantar todo con Docker Compose
 
@@ -58,9 +59,9 @@ En Windows PowerShell, usar `curl.exe` en lugar de `curl`.
 ### svc-catalogo
 ```bash
 curl http://localhost:8080/api/catalogo/health
-curl http://localhost:8080/api/libros/978-3-16-148410-0
-curl http://localhost:8080/api/libros/978-3-16-148410-0
-curl -X POST http://localhost:8080/api/libros -H "Content-Type: application/json" -d "{\"isbn\":\"978-0-14-303943-3\",\"titulo\":\"El Principito\",\"autor\":\"Antoine de Saint-Exupéry\",\"genero\":\"Fábula\",\"anioPublicacion\":1943,\"copiasTotales\":4,\"copiasDisponibles\":4}"
+curl http://localhost:8080/api/catalogo/libros/978-3-16-148410-0
+curl http://localhost:8080/api/catalogo/libros/978-3-16-148410-0
+curl -X POST http://localhost:8080/api/catalogo/libros -H "Content-Type: application/json" -d "{\"isbn\":\"978-0-14-303943-3\",\"titulo\":\"El Principito\",\"autor\":\"Antoine de Saint-Exupéry\",\"genero\":\"Fábula\",\"anioPublicacion\":1943,\"copiasTotales\":4,\"copiasDisponibles\":4}"
 ```
 
 ### svc-prestamos
@@ -102,10 +103,10 @@ Para empezar de cero: `docker compose down -v`.
 | Entregable | Captura |
 |---|---|
 | Contenedores corriendo (`docker compose ps`) | [02_docker_compose_ps.png](capturas/02_docker_compose_ps.png) |
-| BASE DE DATOS (primera consulta) | [catálogo](capturas/03_base_de_datos_catalogo.png) · [préstamos](capturas/03_base_de_datos_prestamos.png) · [miembros](capturas/03_base_de_datos_miembros.png) |
-| CACHE Redis (segunda consulta) | [catálogo](capturas/04_cache_redis_catalogo.png) · [préstamos](capturas/04_cache_redis_prestamos.png) · [miembros](capturas/04_cache_redis_miembros.png) |
-| Pruebas por el API Gateway (8080) | [catálogo](capturas/05_gateway_catalogo.png) · [préstamos](capturas/05_gateway_prestamos.png) · [miembros](capturas/05_gateway_miembros.png) |
-| Datos guardados en PostgreSQL | [06_postgres_datos.png](capturas/06_postgres_datos.png) |
+| Flujo BASE DE DATOS → CACHE Redis | [catálogo](capturas/03_flujo_catalogo.png) · [préstamos](capturas/03_flujo_prestamos.png) · [miembros](capturas/03_flujo_miembros.png) |
+| `redis-cli KEYS *` con las claves de los 3 servicios | [04_redis_keys.png](capturas/04_redis_keys.png) |
+| Pruebas directas por puerto (8091, 8092, 8093) | [05_pruebas_directas.png](capturas/05_pruebas_directas.png) |
+| Pruebas por el API Gateway (8080) | [catálogo](capturas/06_gateway_catalogo.png) · [préstamos](capturas/06_gateway_prestamos.png) · [miembros](capturas/06_gateway_miembros.png) |
 
 Tiempos medidos: catálogo 161 ms → 6 ms · préstamos 104 ms → 4 ms · miembros 113 ms → 2 ms.
 

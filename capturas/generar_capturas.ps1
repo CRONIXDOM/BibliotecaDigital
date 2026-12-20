@@ -43,7 +43,7 @@ function Docker($argumentos) {
 }
 
 function Peticion($metodo, $ruta, $cuerpo = $null) {
-    $url = "$GATEWAY$ruta"
+    $url = if ($ruta -like "http*") { $ruta } else { "$GATEWAY$ruta" }
     Write-Host ''
     if ($cuerpo) {
         Write-Host "PS> curl.exe -X $metodo $url -H `"Content-Type: application/json`" -d '$cuerpo'" -ForegroundColor Yellow
@@ -86,6 +86,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # ---------------------------------------------------------------- 1. Levantar
+Get-ChildItem $carpetaCapturas -Filter *.png -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue
 # TrabajoEnClase usa los mismos puertos (8080, 6379, 5432): se apaga si está corriendo
 $trabajo = Join-Path (Split-Path (Get-Location) -Parent) 'TrabajoEnClase'
 if (Test-Path (Join-Path $trabajo 'docker-compose.yml')) {
@@ -116,50 +117,55 @@ Titulo 'Captura 2 - Contenedores corriendo (docker compose ps)'
 Docker 'compose ps'
 Capturar '02_docker_compose_ps'
 
-# ---------------------------------------------------------------- 3 y 4. BD vs CACHE
+# ---------------------------------------------------------------- 3. Flujo BD -> CACHE
 $consultas = @(
-    @{ Nombre = 'svc-catalogo';  Ruta = '/api/libros/978-3-16-148410-0'; Clave = 'libro:978-3-16-148410-0' },
-    @{ Nombre = 'svc-prestamos'; Ruta = '/api/prestamos/PRE-1001';       Clave = 'prestamo:PRE-1001' },
-    @{ Nombre = 'svc-miembros';  Ruta = '/api/miembros/M001';            Clave = 'miembro:M001' }
+    @{ Nombre = 'svc-catalogo';  Ruta = '/api/catalogo/libros/978-3-16-148410-0'; Clave = 'libro:978-3-16-148410-0' },
+    @{ Nombre = 'svc-prestamos'; Ruta = '/api/prestamos/PRE-1001';               Clave = 'prestamo:PRE-1001' },
+    @{ Nombre = 'svc-miembros';  Ruta = '/api/miembros/M001';                    Clave = 'miembro:M001' }
 )
 foreach ($c in $consultas) {
     $corto = $c.Nombre.Replace('svc-', '')
-    Titulo "Captura 3 - $($c.Nombre): primera consulta -> BASE DE DATOS (~80ms)"
+    Titulo "Captura 3 - $($c.Nombre): flujo BASE DE DATOS (~80ms) -> CACHE Redis (~2ms)"
+    Write-Host '1.a consulta (el dato aun no esta en Redis):' -ForegroundColor Cyan
     Peticion 'GET' $c.Ruta | Out-Null
-    Capturar "03_base_de_datos_$corto"
-
-    Titulo "Captura 4 - $($c.Nombre): segunda consulta -> CACHE Redis (~2ms)"
+    Write-Host '2.a consulta (el dato ya esta en Redis):' -ForegroundColor Cyan
     Peticion 'GET' $c.Ruta | Out-Null
-    Write-Host ''
     Docker "compose exec -T redis-cache redis-cli TTL $($c.Clave)"
-    Capturar "04_cache_redis_$corto"
+    Capturar "03_flujo_$corto"
 }
 
-# ---------------------------------------------------------------- 5. Pruebas por el gateway
-Titulo 'Captura 5 - svc-catalogo a través del API Gateway (puerto 8080)'
-Peticion 'GET' '/api/catalogo/health' | Out-Null
-Peticion 'POST' '/api/libros' '{"isbn":"978-0-14-303943-3","titulo":"El Principito","autor":"Antoine de Saint-Exupéry","genero":"Fábula","anioPublicacion":1943,"copiasTotales":4,"copiasDisponibles":4}' | Out-Null
-Peticion 'GET' '/api/libros/978-0-14-303943-3' | Out-Null
-Capturar '05_gateway_catalogo'
+# ---------------------------------------------------------------- 4. redis-cli KEYS *
+Titulo 'Captura 4 - Claves generadas en Redis por los 3 servicios (redis-cli KEYS *)'
+Docker 'compose exec -T redis-cache redis-cli KEYS "*"'
+Write-Host ''
+Docker 'compose exec -T redis-cache redis-cli HGETALL libro:978-3-16-148410-0'
+Capturar '04_redis_keys'
 
-Titulo 'Captura 5 - svc-prestamos a través del API Gateway (puerto 8080)'
+# ---------------------------------------------------------------- Pruebas directas por puerto
+Titulo 'Pruebas directas por puerto (sin pasar por el Gateway)'
+Peticion 'GET' 'http://localhost:8091/catalogo/health' | Out-Null
+Peticion 'GET' 'http://localhost:8092/prestamos/health' | Out-Null
+Peticion 'GET' 'http://localhost:8093/miembros/health' | Out-Null
+Capturar '05_pruebas_directas'
+
+# ---------------------------------------------------------------- 5. Pruebas por el gateway
+Titulo 'Captura 5 - svc-catalogo a traves del API Gateway (/api/catalogo/)'
+Peticion 'GET' '/api/catalogo/health' | Out-Null
+Peticion 'POST' '/api/catalogo/libros' '{"isbn":"978-0-14-303943-3","titulo":"El Principito","autor":"Antoine de Saint-Exupéry","genero":"Fábula","anioPublicacion":1943,"copiasTotales":4,"copiasDisponibles":4}' | Out-Null
+Peticion 'GET' '/api/catalogo/libros/978-0-14-303943-3' | Out-Null
+Capturar '06_gateway_catalogo'
+
+Titulo 'Captura 5 - svc-prestamos a traves del API Gateway (/api/prestamos/)'
 Peticion 'GET' '/api/prestamos/health' | Out-Null
 Peticion 'POST' '/api/prestamos' '{"isbn":"978-3-16-148410-0","miembroId":"M003"}' | Out-Null
 Peticion 'PUT' '/api/prestamos/PRE-1001/devolver' | Out-Null
-Capturar '05_gateway_prestamos'
+Capturar '06_gateway_prestamos'
 
-Titulo 'Captura 5 - svc-miembros a través del API Gateway (puerto 8080)'
+Titulo 'Captura 5 - svc-miembros a traves del API Gateway (/api/miembros/)'
 Peticion 'GET' '/api/miembros/health' | Out-Null
 Peticion 'POST' '/api/miembros' '{"nombre":"Pedro Salazar","email":"pedro.salazar@uisrael.edu.ec","tipoMiembro":"DOCENTE"}' | Out-Null
 Peticion 'GET' '/api/miembros/M004' | Out-Null
-Capturar '05_gateway_miembros'
-
-# ---------------------------------------------------------------- 6. Datos en PostgreSQL
-Titulo 'Captura 6 - Datos guardados en PostgreSQL (una base por microservicio)'
-Docker 'compose exec -T postgres psql -U postgres -d db_catalogo -c "SELECT isbn, titulo, autor, copias_disponibles FROM libros;"'
-Docker 'compose exec -T postgres psql -U postgres -d db_prestamos -c "SELECT id, isbn, miembro_id, estado FROM prestamos;"'
-Docker 'compose exec -T postgres psql -U postgres -d db_miembros -c "SELECT id, nombre, tipo_miembro FROM miembros;"'
-Capturar '06_postgres_datos'
+Capturar '06_gateway_miembros'
 
 Titulo 'Listo. Capturas guardadas en la carpeta "capturas".'
 Get-ChildItem $carpetaCapturas -Filter *.png | Select-Object Name, Length | Format-Table | Out-Host
