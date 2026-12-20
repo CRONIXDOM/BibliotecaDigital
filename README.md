@@ -108,8 +108,8 @@ Para empezar de cero: `docker compose down -v`.
 | Pruebas directas por puerto (8091, 8092, 8093) | [05_pruebas_directas.png](capturas/05_pruebas_directas.png) |
 | Pruebas por el API Gateway (8080) | [catálogo](capturas/06_gateway_catalogo.png) · [préstamos](capturas/06_gateway_prestamos.png) · [miembros](capturas/06_gateway_miembros.png) |
 
-Tiempos medidos: catálogo 161 ms → 6 ms · préstamos 104 ms → 4 ms · miembros 113 ms → 2 ms.
+Tiempos medidos (semana 2): catálogo 94 ms → 2 ms · préstamos 97 ms → 3 ms · miembros 97 ms → 3 ms.
 
-El documento de la actividad resuelta está en [docs/](docs/Actividad_Biblioteca_Microservicios_Resuelta.pdf).
+El documento de la actividad (semana 2) está en [docs/](docs/Biblioteca_Microservicios_Semana2.pdf).
 
 Repositorio: https://github.com/CRONIXDOM/BibliotecaDigital
