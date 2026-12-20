@@ -93,6 +93,19 @@ if (Test-Path (Join-Path $trabajo 'docker-compose.yml')) {
     Titulo 'Apagando TrabajoEnClase (usa los mismos puertos)'
     Push-Location $trabajo; Docker 'compose down'; Pop-Location
 }
+# Detiene otros contenedores que ocupen los puertos de este proyecto
+Titulo 'Liberando puertos 8080, 6379, 5432, 8091, 8092 y 8093'
+foreach ($puerto in 8080, 6379, 5432, 8091, 8092, 8093) {
+    $filas = docker ps --filter "publish=$puerto" --format "{{.ID}}|{{.Names}}|{{.Labels}}" 2>$null
+    foreach ($fila in $filas) {
+        $partes = $fila -split '\|', 3
+        if ($partes.Count -ge 2 -and $partes[2] -notmatch 'com.docker.compose.project=bibliotecadigital') {
+            Write-Host "Deteniendo $($partes[1]) (usa el puerto $puerto)" -ForegroundColor Yellow
+            docker stop $partes[0] | Out-Host
+        }
+    }
+}
+
 Titulo 'docker compose up --build -d   (la primera vez tarda varios minutos)'
 Docker 'compose up --build -d'
 Capturar '01_docker_compose_up'
@@ -151,20 +164,23 @@ Capturar '05_pruebas_directas'
 # ---------------------------------------------------------------- 5. Pruebas por el gateway
 Titulo 'Captura 5 - svc-catalogo a traves del API Gateway (/api/catalogo/)'
 Peticion 'GET' '/api/catalogo/health' | Out-Null
-Peticion 'POST' '/api/catalogo/libros' '{"isbn":"978-0-14-303943-3","titulo":"El Principito","autor":"Antoine de Saint-Exupéry","genero":"Fábula","anioPublicacion":1943,"copiasTotales":4,"copiasDisponibles":4}' | Out-Null
-Peticion 'GET' '/api/catalogo/libros/978-0-14-303943-3' | Out-Null
+$isbnNuevo = "978-0-14-" + (Get-Random -Minimum 100000 -Maximum 999999)
+Peticion 'POST' '/api/catalogo/libros' ('{"isbn":"' + $isbnNuevo + '","titulo":"El Principito","autor":"Antoine de Saint-Exupéry","genero":"Fábula","anioPublicacion":1943,"copiasTotales":4,"copiasDisponibles":4}') | Out-Null
+Peticion 'GET' "/api/catalogo/libros/$isbnNuevo" | Out-Null
 Capturar '06_gateway_catalogo'
 
 Titulo 'Captura 5 - svc-prestamos a traves del API Gateway (/api/prestamos/)'
 Peticion 'GET' '/api/prestamos/health' | Out-Null
-Peticion 'POST' '/api/prestamos' '{"isbn":"978-3-16-148410-0","miembroId":"M003"}' | Out-Null
-Peticion 'PUT' '/api/prestamos/PRE-1001/devolver' | Out-Null
+$respuesta = Peticion 'POST' '/api/prestamos' '{"isbn":"978-3-16-148410-0","miembroId":"M003"}'
+$idPrestamo = ($respuesta | ConvertFrom-Json).datos.id
+Peticion 'PUT' "/api/prestamos/$idPrestamo/devolver" | Out-Null
 Capturar '06_gateway_prestamos'
 
 Titulo 'Captura 5 - svc-miembros a traves del API Gateway (/api/miembros/)'
 Peticion 'GET' '/api/miembros/health' | Out-Null
-Peticion 'POST' '/api/miembros' '{"nombre":"Pedro Salazar","email":"pedro.salazar@uisrael.edu.ec","tipoMiembro":"DOCENTE"}' | Out-Null
-Peticion 'GET' '/api/miembros/M004' | Out-Null
+$respuesta = Peticion 'POST' '/api/miembros' '{"nombre":"Pedro Salazar","email":"pedro.salazar@uisrael.edu.ec","tipoMiembro":"DOCENTE"}'
+$idMiembro = ($respuesta | ConvertFrom-Json).datos.id
+Peticion 'GET' "/api/miembros/$idMiembro" | Out-Null
 Capturar '06_gateway_miembros'
 
 Titulo 'Listo. Capturas guardadas en la carpeta "capturas".'
